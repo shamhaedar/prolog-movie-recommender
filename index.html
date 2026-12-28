@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOCTURNE — شو نحضر الليلة؟</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --void: #05050a;
+    --glass: rgba(10, 10, 18, 0.50);
+    --glass-card: rgba(14, 14, 25, 0.46);
+    --glass-hover: rgba(20, 19, 36, 0.64);
+    --hairline: rgba(255, 255, 255, 0.085);
+    --hairline-bright: rgba(196, 168, 255, 0.30);
+    --mauve: #b38cf2;
+    --cobalt: #5282f2;
+    --ink: #f3f1fa;
+    --muted: #9894b0;
+    --dim: #65617d;
+    --gold: #ebc86e;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--void);
+    color: var(--ink);
+    font-family: "Alexandria", "Segoe UI", sans-serif;
+    line-height: 1.6;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Optical Canvas Background */
+  #optical-bg {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -2;
+    pointer-events: none;
+  }
+
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  }
+
+  /* Top Rail */
+  .rail {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 24px;
+    background: rgba(6, 6, 12, 0.58);
+    backdrop-filter: blur(22px) saturate(135%);
+    -webkit-backdrop-filter: blur(22px) saturate(135%);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .brand-lockup {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    border: 1px solid var(--hairline-bright);
+    display: grid;
+    place-items: center;
+    background: rgba(179, 140, 242, 0.08);
+  }
+
+  .brand-mark::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: linear-gradient(135deg, var(--mauve), var(--cobalt));
+    transform: rotate(45deg);
+  }
+
+  .brand-name {
+    font-family: "Outfit", sans-serif;
+    font-weight: 700;
+    font-size: 0.96rem;
+    letter-spacing: 0.18em;
+    color: var(--ink);
+  }
+
+  .rail-meta {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.73rem;
+    color: var(--muted);
+  }
+
+  .engine-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--hairline);
+  }
+
+  .led {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--dim);
+    transition: all 0.3s ease;
+  }
+
+  .engine-status.online .led {
+    background: #5eead4;
+    box-shadow: 0 0 8px rgba(94, 234, 212, 0.65);
+  }
+
+  .engine-status.offline .led {
+    background: #fb7185;
+    box-shadow: 0 0 8px rgba(251, 113, 133, 0.65);
+  }
+
+  /* Split-Stage Layout */
+  .workspace {
+    display: grid;
+    grid-template-columns: 365px minmax(0, 1fr);
+    min-height: calc(100vh - 49px);
+  }
+
+  /* Control Deck (Right in RTL) */
+  .deck {
+    position: sticky;
+    top: 49px;
+    height: calc(100vh - 49px);
+    overflow-y: auto;
+    padding: 20px 22px 22px;
+    background: var(--glass);
+    backdrop-filter: blur(26px) saturate(140%);
+    -webkit-backdrop-filter: blur(26px) saturate(140%);
+    border-inline-end: 1px solid var(--hairline);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(179, 140, 242, 0.25) transparent;
+  }
+
+  .deck-title-wrap {
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.48rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+
+  .deck-sub {
+    margin: 4px 0 0;
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .module-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 9px;
+  }
+
+  .module-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .idx {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.7rem;
+    color: var(--mauve);
+    opacity: 0.9;
+  }
+
+  .micro-btn {
+    background: none;
+    border: 0;
+    padding: 2px 8px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.74rem;
+    color: var(--muted);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, color 0.2s, background 0.2s;
+  }
+
+  .micro-btn.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .micro-btn:hover {
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  /* 01 — Type Selector */
+  .gauge-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+
+  .gauge-opt {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .gauge-opt input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .gauge-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 9px 8px;
+    border-radius: 12px;
+    border: 1px solid var(--hairline);
+    background: rgba(255, 255, 255, 0.025);
+    transition: all 0.25s var(--ease);
+  }
+
+  .gauge-opt:hover .gauge-box {
+    border-color: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .gauge-opt input:checked + .gauge-box {
+    border-color: var(--hairline-bright);
+    background: linear-gradient(145deg, rgba(179, 140, 242, 0.20), rgba(82, 130, 242, 0.16));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  .gauge-ar {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .gauge-code {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+  }
+
+  /* 02 — Genre Chips */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chips label {
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .chips input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .chips span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 10px;
+    font-size: 0.76rem;
+    font-weight: 400;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--hairline);
+    transition: all 0.22s var(--ease);
+  }
+
+  .chips span::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--dim);
+    transition: all 0.22s var(--ease);
+  }
+
+  .chips label:hover span {
+    color: var(--ink);
+    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .chips input:checked + span {
+    color: #ffffff;
+    font-weight: 500;
+    border-color: rgba(179, 140, 242, 0.62);
+    background: linear-gradient(135deg, rgba(179, 140, 242, 0.24), rgba(82, 130, 242, 0.20));
+  }
+
+  .chips input:checked + span::before {
+    background: var(--mauve);
+    box-shadow: 0 0 7px var(--mauve);
+  }
+
+  .chips input:focus-visible + span {
+    outline: 2px solid var(--cobalt);
+    outline-offset: 2px;
+  }
+
+  /* 03 — Rating Control */
+  .ruler-panel {
+    padding: 12px 14px 10px;
+    border-radius: 14px;
+    border: 1px solid var(--hairline);
+    background: rgba(5, 5, 11, 0.48);
+  }
+
+  .ruler-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .ruler-caption {
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+
+  .ruler-readout {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 1.18rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .ruler-readout small {
+    font-size: 0.85rem;
+    color: var(--gold);
+  }
+
+  .ruler-track-wrap {
+    direction: ltr;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    outline: none;
+    cursor: pointer;
+    margin: 5px 0;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: #f5f3ff;
+    border: 3px solid var(--mauve);
+    box-shadow: 0 0 12px rgba(179, 140, 242, 0.45);
+    cursor: pointer;
+    transition: transform 0.2s var(--ease), border-color 0.2s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.14);
+    border-color: var(--cobalt);
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: #f5f3ff;
+    border: 3px solid var(--mauve);
+    cursor: pointer;
+  }
+
+  .ticks {
+    display: flex;
+    justify-content: space-between;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.64rem;
+    color: var(--dim);
+    margin-top: 3px;
+    user-select: none;
+  }
+
+  /* Live Prolog Strip */
+  .prolog-console {
+    direction: ltr;
+    text-align: left;
+    padding: 9px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--hairline);
+    background: rgba(4, 4, 10, 0.62);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.69rem;
+    line-height: 1.5;
+    color: var(--muted);
+    word-break: break-word;
+    transition: border-color 0.3s ease;
+  }
+
+  .prolog-console.pulse {
+    border-color: var(--mauve);
+  }
+
+  .p-prompt { color: var(--mauve); font-weight: 600; }
+  .p-pred { color: #93b4ff; }
+  .p-val { color: var(--ink); }
+
+  /* Primary Button */
+  .run-btn {
+    margin-top: auto;
+    position: relative;
+    width: 100%;
+    padding: 13px 18px;
+    border-radius: 14px;
+    border: 1px solid rgba(196, 168, 255, 0.42);
+    background: linear-gradient(125deg, rgba(108, 66, 178, 0.86), rgba(37, 74, 158, 0.90));
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.94rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    overflow: hidden;
+    transition: all 0.28s var(--ease);
+  }
+
+  .run-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.16) 50%, transparent 75%);
+    transform: translateX(110%);
+    transition: transform 0.65s var(--ease);
+  }
+
+  .run-btn:hover {
+    border-color: #dec8ff;
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(68, 46, 130, 0.42);
+  }
+
+  .run-btn:hover::after { transform: translateX(-110%); }
+  .run-btn:disabled { opacity: 0.65; cursor: wait; }
+
+  .btn-arrow {
+    font-size: 1rem;
+    transition: transform 0.25s var(--ease);
+  }
+
+  .run-btn:hover .btn-arrow {
+    transform: translateX(-4px);
+  }
+
+  /* Results Stage (Left in RTL) */
+  .stage {
+    padding: 24px 32px 60px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* Standby Screen */
+  .standby {
+    flex: 1;
+    min-height: 460px;
+    padding: 32px 30px;
+    border-radius: 20px;
+    background: var(--glass-card);
+    backdrop-filter: blur(22px) saturate(135%);
+    -webkit-backdrop-filter: blur(22px) saturate(135%);
+    border: 1px solid var(--hairline);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .standby-top {
+    display: flex;
+    justify-content: space-between;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.7rem;
+    color: var(--dim);
+    letter-spacing: 0.08em;
+  }
+
+  .standby-center {
+    max-width: 500px;
+    margin: 34px 0;
+  }
+
+  .standby-center h2 {
+    margin: 0 0 10px;
+    font-size: clamp(1.55rem, 2.8vw, 2.15rem);
+    font-weight: 700;
+    line-height: 1.32;
+    color: var(--ink);
+  }
+
+  .standby-center p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.88rem;
+    font-weight: 400;
+  }
+
+  .presets-wrap {
+    padding-top: 20px;
+    border-top: 1px solid var(--hairline);
+  }
+
+  .presets-label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 11px;
+    display: block;
+  }
+
+  .presets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+  }
+
+  .preset-btn {
+    text-align: right;
+    padding: 13px 15px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--hairline);
+    color: var(--ink);
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.25s var(--ease);
+  }
+
+  .preset-btn:hover {
+    border-color: var(--hairline-bright);
+    background: linear-gradient(135deg, rgba(179, 140, 242, 0.14), rgba(82, 130, 242, 0.10));
+    transform: translateY(-2px);
+  }
+
+  .preset-title {
+    display: block;
+    font-size: 0.92rem;
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+
+  .preset-meta {
+    display: block;
+    font-size: 0.73rem;
+    color: var(--muted);
+  }
+
+  /* Messages */
+  #message {
+    font-size: 0.85rem;
+    color: #d7beff;
+    margin-bottom: 10px;
+    min-height: 20px;
+  }
+
+  #message:empty {
+    display: none;
+  }
+
+  /* Results Top Header */
+  .stage-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .stage-bar strong {
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .stage-bar span {
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+
+  /* #01 Spotlight Card (Compact & Breathable) */
+  .spotlight {
+    position: relative;
+    padding: 22px 26px 20px;
+    margin-bottom: 14px;
+    border-radius: 20px;
+    background: linear-gradient(145deg, rgba(24, 19, 46, 0.62), rgba(11, 15, 34, 0.56));
+    backdrop-filter: blur(24px) saturate(140%);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    border: 1px solid var(--hairline-bright);
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(12px);
+    animation: reveal 0.48s var(--ease) forwards;
+  }
+
+  .spotlight::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(179, 140, 242, 0.14), transparent 60%);
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+
+  .spotlight:hover::before { opacity: 1; }
+
+  .spot-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .spot-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 3px 11px;
+    border-radius: 999px;
+    background: rgba(179, 140, 242, 0.16);
+    border: 1px solid rgba(179, 140, 242, 0.35);
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #dec8ff;
+  }
+
+  .spot-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 16px;
+  }
+
+  .spot-info {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .spot-title {
+    margin: 0 0 8px;
+    font-family: "Outfit", "Alexandria", sans-serif;
+    font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+    font-weight: 700;
+    line-height: 1.25;
+    color: #ffffff;
+    unicode-bidi: plaintext;
+  }
+
+  .spot-score-box {
+    text-align: center;
+    direction: ltr;
+    flex-shrink: 0;
+    padding: 10px 18px;
+    border-radius: 14px;
+    background: rgba(6, 6, 14, 0.42);
+    border: 1px solid var(--hairline);
+  }
+
+  .spot-score {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 1.9rem;
+    font-weight: 600;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #ffffff 25%, var(--mauve) 70%, var(--cobalt) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .spot-score-label {
+    display: block;
+    font-size: 0.68rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Match Spectrum Bar */
+  .spectrum {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 5px;
+    margin-bottom: 14px;
+    direction: ltr;
+  }
+
+  .seg-bar {
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    transition: background 0.4s var(--ease);
+  }
+
+  .seg-bar.lit {
+    background: linear-gradient(90deg, var(--mauve), var(--cobalt));
+  }
+
+  /* Editorial Index Rows (#02 - #10) */
+  .index-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .row-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) 86px;
+    align-items: center;
+    gap: 16px;
+    padding: 15px 18px;
+    border-radius: 16px;
+    background: var(--glass-card);
+    backdrop-filter: blur(20px) saturate(135%);
+    -webkit-backdrop-filter: blur(20px) saturate(135%);
+    border: 1px solid var(--hairline);
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(10px);
+    animation: reveal 0.42s var(--ease) forwards;
+    transition: border-color 0.25s ease, transform 0.25s var(--ease), background 0.25s ease;
+  }
+
+  .row-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(130, 115, 240, 0.13), transparent 65%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .row-card:hover {
+    border-color: var(--hairline-bright);
+    background: var(--glass-hover);
+    transform: translateY(-2px);
+  }
+
+  .row-card:hover::before { opacity: 1; }
+
+  @keyframes reveal {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .row-rank {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--dim);
+    transition: color 0.25s ease;
+  }
+
+  .row-card:hover .row-rank { color: var(--mauve); }
+
+  .row-title {
+    font-family: "Outfit", "Alexandria", sans-serif;
+    font-size: 1.06rem;
+    font-weight: 600;
+    color: var(--ink);
+    unicode-bidi: plaintext;
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .meta-line {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .mono { font-family: "JetBrains Mono", monospace; }
+
+  .type-tag {
+    padding: 2px 9px;
+    border-radius: 8px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    border: 1px solid var(--hairline);
+  }
+
+  .type-movie {
+    color: #d9c4ff;
+    border-color: rgba(179, 140, 242, 0.36);
+    background: rgba(179, 140, 242, 0.12);
+  }
+
+  .type-series {
+    color: #a8c6ff;
+    border-color: rgba(82, 130, 242, 0.36);
+    background: rgba(82, 130, 242, 0.12);
+  }
+
+  .imdb {
+    font-family: "JetBrains Mono", monospace;
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tag {
+    padding: 2px 9px;
+    border-radius: 8px;
+    font-size: 0.72rem;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+
+  .tag.matched {
+    color: #ffffff;
+    border-color: rgba(179, 140, 242, 0.48);
+    background: linear-gradient(135deg, rgba(179, 140, 242, 0.22), rgba(82, 130, 242, 0.18));
+  }
+
+  .row-score-col {
+    text-align: left;
+    direction: ltr;
+  }
+
+  .row-score {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink);
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .mini-bar {
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.09);
+    overflow: hidden;
+  }
+
+  .mini-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--mauve), var(--cobalt));
+    width: 0;
+    transition: width 0.75s var(--ease);
+  }
+
+  /* Skeleton chips */
+  .skel {
+    width: 66px;
+    height: 29px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid var(--hairline);
+    animation: blink 1.4s ease-in-out infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 0.85; }
+  }
+
+  /* Responsive */
+  @media (max-width: 960px) {
+    .workspace { grid-template-columns: 1fr; }
+    .deck {
+      position: static;
+      height: auto;
+      border-inline-end: 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .stage { padding: 22px 18px 56px; }
+    .standby { min-height: auto; padding: 24px 20px; }
+  }
+
+  @media (max-width: 580px) {
+    .rail { padding: 10px 16px; }
+    .rail-meta .hide-sm { display: none; }
+    .spot-main { flex-direction: column; align-items: flex-start; gap: 14px; }
+    .row-card { grid-template-columns: 30px minmax(0, 1fr); gap: 12px; }
+    .row-score-col { grid-column: 2; display: flex; align-items: center; gap: 12px; }
+    .row-score { margin: 0; font-size: 0.92rem; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="optical-bg" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="rail">
+  <div class="brand-lockup">
+    <div class="brand-mark" aria-hidden="true"></div>
+    <span class="brand-name">NOCTURNE</span>
+  </div>
+  <div class="rail-meta">
+    <span class="hide-sm">SWI-PROLOG • KB-170</span>
+    <span class="engine-status" id="engineStatus">
+      <span class="led"></span>
+      <span id="statusText">جاري الاتصال</span>
+    </span>
+  </div>
+</header>
+
+<div class="workspace">
+  <!-- Control Deck -->
+  <aside class="deck">
+    <div class="deck-title-wrap">
+      <h1>شو نحضر الليلة؟</h1>
+      <p class="deck-sub">نظام ترشيح ذكي يطابق تفضيلاتك باستخدام Prolog</p>
+    </div>
+
+    <div>
+      <div class="module-head">
+        <span class="module-label"><span class="idx">01</span>النوع</span>
+      </div>
+      <div class="gauge-grid">
+        <label class="gauge-opt">
+          <input type="radio" name="type" value="both" checked>
+          <span class="gauge-box">
+            <span class="gauge-ar">الكل</span>
+            <span class="gauge-code">ALL</span>
+          </span>
+        </label>
+        <label class="gauge-opt">
+          <input type="radio" name="type" value="movie">
+          <span class="gauge-box">
+            <span class="gauge-ar">أفلام</span>
+            <span class="gauge-code">MOVIE</span>
+          </span>
+        </label>
+        <label class="gauge-opt">
+          <input type="radio" name="type" value="series">
+          <span class="gauge-box">
+            <span class="gauge-ar">مسلسلات</span>
+            <span class="gauge-code">SERIES</span>
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <div>
+      <div class="module-head">
+        <span class="module-label"><span class="idx">02</span>التصنيفات المفضلة</span>
+        <button type="button" class="micro-btn" id="clearGenres">مسح التحديد</button>
+      </div>
+      <div class="chips" id="genres">
+        <div class="skel"></div><div class="skel"></div><div class="skel"></div>
+        <div class="skel"></div><div class="skel"></div><div class="skel"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="module-head">
+        <span class="module-label"><span class="idx">03</span>أقل تقييم مقبول</span>
+      </div>
+      <div class="ruler-panel">
+        <div class="ruler-top">
+          <span class="ruler-caption">تقييم IMDb</span>
+          <output class="ruler-readout">
+            <small>★</small>
+            <span id="ratingValue">8.0</span>
+          </output>
+        </div>
+        <div class="ruler-track-wrap">
+          <input type="range" id="rating" min="0" max="9.5" step="0.1" value="8">
+          <div class="ticks">
+            <span>0.0</span><span>2.5</span><span>5.0</span><span>7.5</span><span>9.5</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="prolog-console" id="prologConsole" aria-label="Live Prolog Query"></div>
+
+    <button type="button" class="run-btn" id="search">
+      <span id="searchLabel">اعرض الترشيحات</span>
+      <span class="btn-arrow" aria-hidden="true">←</span>
+    </button>
+  </aside>
+
+  <!-- Screening Stage -->
+  <main class="stage">
+    <div id="message" role="status"></div>
+    <div id="stageContent">
+      <section class="standby">
+        <div class="standby-top">
+          <span>PROLOG ENGINE // READY</span>
+          <span>170 TITLES</span>
+        </div>
+
+        <div class="standby-center">
+          <h2>اختاري ذوقك، والباقي على المحرك.</h2>
+          <p>حدّدي التصنيفات والتقييم المناسب من اللوحة على اليمين واضغطي «اعرض الترشيحات»، أو جرّبي أحد الأمزجة الجاهزة بالأسفل.</p>
+        </div>
+
+        <div class="presets-wrap">
+          <span class="presets-label">أمزجة سريعة — تجربة فورية</span>
+          <div class="presets">
+            <button type="button" class="preset-btn" data-type="both" data-genres="crime,mystery,thriller" data-rating="8.2">
+              <span class="preset-title">ليل غامض</span>
+              <span class="preset-meta">جريمة • غموض • إثارة (8.2+)</span>
+            </button>
+            <button type="button" class="preset-btn" data-type="movie" data-genres="sci_fi,adventure,drama" data-rating="8.0">
+              <span class="preset-title">عوالم موازية</span>
+              <span class="preset-meta">خيال علمي • مغامرة • دراما (8.0+)</span>
+            </button>
+            <button type="button" class="preset-btn" data-type="series" data-genres="drama,history,war" data-rating="8.4">
+              <span class="preset-title">ملاحم تاريخية</span>
+              <span class="preset-meta">مسلسلات • دراما • تاريخي (8.4+)</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const GENRE_AR = {
+  action: 'أكشن', adventure: 'مغامرة', animation: 'أنيميشن',
+  biography: 'سيرة ذاتية', comedy: 'كوميديا', crime: 'جريمة',
+  drama: 'دراما', family: 'عائلي', fantasy: 'فانتازيا',
+  history: 'تاريخي', horror: 'رعب', music: 'موسيقى',
+  mystery: 'غموض', romance: 'رومانسي', sci_fi: 'خيال علمي',
+  sport: 'رياضة', thriller: 'إثارة', war: 'حربي', western: 'ويسترن'
+};
+
+const formatGenre = g =>
+  GENRE_AR[g] || (g === 'sci_fi' ? 'Sci-Fi' : g[0].toUpperCase() + g.slice(1));
+
+function make(tag, text, className) {
+  const el = document.createElement(tag);
+  if (text !== undefined && text !== null) el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+
+async function getJson(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+
+/* =====================================================
+   1) ANAMORPHIC OPTICAL LIGHT CANVAS
+   ===================================================== */
+(function initOpticalCanvas() {
+  const canvas = $('optical-bg');
+  const ctx = canvas.getContext('2d');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let w = 0, h = 0, dpr = 1;
+  const pointer = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
+
+  const ribbons = [
+    { yBase: 0.24, amp: 90,  freq: 0.0016, speed: 0.00030, width: 170, c1: 'rgba(128, 82, 206, 0.20)', c2: 'rgba(34, 70, 158, 0.05)' },
+    { yBase: 0.52, amp: 115, freq: 0.0012, speed: -0.00022, width: 215, c1: 'rgba(42, 88, 198, 0.18)', c2: 'rgba(98, 56, 168, 0.06)' },
+    { yBase: 0.78, amp: 80,  freq: 0.0019, speed: 0.00026, width: 145, c1: 'rgba(164, 118, 240, 0.14)', c2: 'rgba(15, 28, 68, 0.04)' },
+    { yBase: 0.38, amp: 60,  freq: 0.0023, speed: 0.00040, width: 1.8, c1: 'rgba(208, 186, 255, 0.20)', c2: 'rgba(92, 146, 255, 0.08)' },
+    { yBase: 0.64, amp: 68,  freq: 0.0018, speed: -0.00034, width: 1.4, c1: 'rgba(116, 156, 255, 0.18)', c2: 'rgba(179, 140, 242, 0.06)' }
+  ];
+
+  const dust = Array.from({ length: 30 }, () => ({
+    x: Math.random(), y: Math.random(),
+    vx: (Math.random() - 0.5) * 0.00008,
+    vy: (Math.random() - 0.5) * 0.00006,
+    r: Math.random() * 1.1 + 0.35,
+    a: Math.random() * 0.3 + 0.08
+  }));
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('pointermove', e => {
+    pointer.tx = e.clientX / (w || 1);
+    pointer.ty = e.clientY / (h || 1);
+  }, { passive: true });
+
+  resize();
+
+  function draw(t) {
+    pointer.x += (pointer.tx - pointer.x) * 0.035;
+    pointer.y += (pointer.ty - pointer.y) * 0.035;
+
+    ctx.fillStyle = '#05050a';
+    ctx.fillRect(0, 0, w, h);
+
+    const bgGrad = ctx.createRadialGradient(
+      w * (0.25 + pointer.x * 0.2), h * (0.18 + pointer.y * 0.18), 10,
+      w * 0.5, h * 0.5, Math.max(w, h) * 0.9
+    );
+    bgGrad.addColorStop(0, 'rgba(66, 39, 118, 0.22)');
+    bgGrad.addColorStop(0.45, 'rgba(19, 36, 82, 0.14)');
+    bgGrad.addColorStop(1, 'rgba(5, 5, 10, 0)');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    const mxOffset = (pointer.x - 0.5) * 85;
+    const myOffset = (pointer.y - 0.5) * 65;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+
+    for (const r of ribbons) {
+      const grad = ctx.createLinearGradient(0, 0, w, h * 0.6);
+      grad.addColorStop(0, 'rgba(5, 5, 10, 0)');
+      grad.addColorStop(0.28, r.c1);
+      grad.addColorStop(0.72, r.c2);
+      grad.addColorStop(1, 'rgba(5, 5, 10, 0)');
+
+      ctx.beginPath();
+      const step = 28;
+      for (let x = -40; x <= w + 40; x += step) {
+        const wave =
+          Math.sin(x * r.freq + t * r.speed + mxOffset * 0.008) * r.amp +
+          Math.cos(x * r.freq * 0.6 - t * r.speed * 1.4) * (r.amp * 0.35);
+        const y = h * r.yBase + wave + myOffset * (r.width < 5 ? 0.55 : 0.28);
+        if (x === -40) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = r.width;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+
+    for (const d of dust) {
+      d.x = (d.x + d.vx + 1) % 1;
+      d.y = (d.y + d.vy + 1) % 1;
+      ctx.fillStyle = `rgba(218, 206, 255, ${d.a})`;
+      ctx.beginPath();
+      ctx.arc(d.x * w, d.y * h, d.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    if (!reduced) requestAnimationFrame(draw);
+  }
+
+  requestAnimationFrame(draw);
+})();
+
+/* =====================================================
+   2) LIVE PROLOG QUERY & UI STATE
+   ===================================================== */
+function getSelectedGenres() {
+  return [...document.querySelectorAll('#genres input:checked')].map(b => b.value);
+}
+
+function updateLiveProlog() {
+  const type = document.querySelector('[name=type]:checked')?.value || 'both';
+  const genres = getSelectedGenres();
+  const rating = parseFloat($('rating').value).toFixed(1);
+
+  const consoleEl = $('prologConsole');
+  consoleEl.replaceChildren();
+
+  const listStr = genres.length ? `[${genres.join(', ')}]` : '[ ]';
+  consoleEl.append(
+    make('span', '?- ', 'p-prompt'),
+    make('span', 'recommend', 'p-pred'),
+    document.createTextNode('('),
+    make('span', type, 'p-val'),
+    document.createTextNode(', '),
+    make('span', listStr, 'p-val'),
+    document.createTextNode(', '),
+    make('span', rating, 'p-val'),
+    document.createTextNode(', R).')
+  );
+
+  $('clearGenres').classList.toggle('visible', genres.length > 0);
+}
+
+function updateSlider() {
+  const slider = $('rating');
+  const val = parseFloat(slider.value);
+  const pct = (val / parseFloat(slider.max)) * 100;
+  slider.style.background =
+    `linear-gradient(to right, #b38cf2 0%, #5282f2 ${pct}%, rgba(255,255,255,0.14) ${pct}%)`;
+  $('ratingValue').textContent = val.toFixed(1);
+  updateLiveProlog();
+}
+
+/* =====================================================
+   3) LOAD GENRES FROM PROLOG API
+   ===================================================== */
+async function loadGenres() {
+  try {
+    const genres = await getJson('/api/genres');
+    $('genres').replaceChildren();
+    for (const genre of genres) {
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.value = genre;
+      box.addEventListener('change', updateLiveProlog);
+      const label = document.createElement('label');
+      label.append(box, make('span', formatGenre(genre)));
+      $('genres').append(label);
+    }
+    $('engineStatus').classList.add('online');
+    $('statusText').textContent = `متصل • ${genres.length} تصنيفاً`;
+  } catch {
+    $('genres').replaceChildren();
+    $('engineStatus').classList.add('offline');
+    $('statusText').textContent = 'غير متصل';
+    $('message').textContent = 'السيرفر غير متصل — شغّلي swipl server.pl في VS Code وافتحي http://localhost:8000';
+  }
+}
+
+function attachGlassLight(el) {
+  el.addEventListener('pointermove', e => {
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    el.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  });
+}
+
+/* =====================================================
+   4) QUERY PROLOG & RENDER RESULTS
+   ===================================================== */
+async function search() {
+  const selected = getSelectedGenres();
+  const selectedSet = new Set(selected);
+  $('message').textContent = '';
+
+  if (selected.length === 0) {
+    $('message').textContent = 'اختاري تصنيفاً واحداً على الأقل لعرض الترشيحات.';
+    return;
+  }
+
+  const btn = $('search');
+  btn.disabled = true;
+  $('searchLabel').textContent = 'جاري البحث...';
+  $('prologConsole').classList.add('pulse');
+
+  const params = new URLSearchParams({
+    type: document.querySelector('[name=type]:checked').value,
+    genres: selected.join(','),
+    rating: $('rating').value
+  });
+
+  try {
+    const items = await getJson('/api/recommend?' + params);
+    const stage = $('stageContent');
+    stage.replaceChildren();
+
+    if (!items.length) {
+      const box = make('section', '', 'standby');
+      box.style.minHeight = '280px';
+      box.append(make('div', '0 RESULTS', 'standby-top'));
+      const mid = make('div', '', 'standby-center');
+      mid.append(
+        make('h2', 'لا توجد نتائج مطابقة لهذه الشروط.'),
+        make('p', 'جرّبي تخفيض التقييم قليلاً أو إضافة تصنيفات أخرى من اللوحة.')
+      );
+      box.append(mid);
+      stage.append(box);
+      return;
+    }
+
+    const bar = make('div', '', 'stage-bar');
+    bar.append(
+      make('strong', `أفضل ${items.length} نتائج مطابقة`),
+      make('span', 'مرتّبة حسب نسبة التطابق ثم التقييم')
+    );
+    stage.append(bar);
+
+    /* #01 Top Match Spotlight */
+    const top = items[0];
+    const spot = make('article', '', 'spotlight');
+    attachGlassLight(spot);
+
+    const spotTop = make('div', '', 'spot-top');
+    spotTop.append(
+      make('span', 'أفضل تطابق #01', 'spot-badge'),
+      make('span', top.type === 'movie' ? 'فيلم' : 'مسلسل', `type-tag ${top.type === 'movie' ? 'type-movie' : 'type-series'}`)
+    );
+
+    const spotMain = make('div', '', 'spot-main');
+    const infoWrap = make('div', '', 'spot-info');
+    const spotMeta = make('div', '', 'meta-line');
+    spotMeta.append(
+      make('span', String(top.year), 'mono'),
+      make('span', '•'),
+      make('span', `★ ${Number(top.rating).toFixed(1)}`, 'imdb')
+    );
+    infoWrap.append(make('h2', top.name, 'spot-title'), spotMeta);
+
+    const scoreBox = make('div', '', 'spot-score-box');
+    const scoreNum = make('div', '0%', 'spot-score');
+    scoreBox.append(scoreNum, make('span', 'نسبة التطابق', 'spot-score-label'));
+    spotMain.append(infoWrap, scoreBox);
+
+    const spectrum = make('div', '', 'spectrum');
+    const litCount = Math.max(1, Math.round(top.score / 10));
+    for (let i = 0; i < 10; i++) {
+      spectrum.append(make('div', '', i < litCount ? 'seg-bar lit' : 'seg-bar'));
+    }
+
+    const spotTags = make('div', '', 'tags');
+    for (const g of top.genres) {
+      spotTags.append(make('span', formatGenre(g), selectedSet.has(g) ? 'tag matched' : 'tag'));
+    }
+
+    spot.append(spotTop, spotMain, spectrum, spotTags);
+    stage.append(spot);
+
+    let cur = 0;
+    const stepScore = () => {
+      cur += Math.max(2, Math.ceil((top.score - cur) * 0.22));
+      if (cur >= top.score) {
+        scoreNum.textContent = `${top.score}%`;
+      } else {
+        scoreNum.textContent = `${cur}%`;
+        requestAnimationFrame(stepScore);
+      }
+    };
+    requestAnimationFrame(stepScore);
+
+    /* #02 - #10 Results List */
+    if (items.length > 1) {
+      const list = make('div', '', 'index-list');
+      items.slice(1).forEach((item, i) => {
+        const rank = i + 2;
+        const row = make('article', '', 'row-card');
+        row.style.animationDelay = `${(i + 1) * 50}ms`;
+        attachGlassLight(row);
+
+        const rankEl = make('div', String(rank).padStart(2, '0'), 'row-rank');
+
+        const mid = make('div');
+        const meta = make('div', '', 'meta-line');
+        meta.append(
+          make('span', item.type === 'movie' ? 'فيلم' : 'مسلسل', `type-tag ${item.type === 'movie' ? 'type-movie' : 'type-series'}`),
+          make('span', String(item.year), 'mono'),
+          make('span', `★ ${Number(item.rating).toFixed(1)}`, 'imdb')
+        );
+
+        const tags = make('div', '', 'tags');
+        for (const g of item.genres) {
+          tags.append(make('span', formatGenre(g), selectedSet.has(g) ? 'tag matched' : 'tag'));
+        }
+        mid.append(make('div', item.name, 'row-title'), meta, tags);
+
+        const scoreCol = make('div', '', 'row-score-col');
+        const mini = make('div', '', 'mini-bar');
+        const fill = make('div', '', 'mini-bar-fill');
+        mini.append(fill);
+        scoreCol.append(make('span', `${item.score}%`, 'row-score'), mini);
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => { fill.style.width = `${item.score}%`; });
+        });
+
+        row.append(rankEl, mid, scoreCol);
+        list.append(row);
+      });
+      stage.append(list);
+    }
+
+    if (window.innerWidth <= 960) {
+      stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  } catch {
+    $('message').textContent = 'تعذر الاتصال بالسيرفر — تأكدي أن swipl server.pl يعمل.';
+  } finally {
+    btn.disabled = false;
+    $('searchLabel').textContent = 'اعرض الترشيحات';
+    setTimeout(() => $('prologConsole').classList.remove('pulse'), 450);
+  }
+}
+
+/* =====================================================
+   5) EVENT BINDINGS
+   ===================================================== */
+$('rating').addEventListener('input', updateSlider);
+$('search').addEventListener('click', search);
+
+document.querySelectorAll('[name=type]').forEach(r =>
+  r.addEventListener('change', updateLiveProlog)
+);
+
+$('clearGenres').addEventListener('click', () => {
+  document.querySelectorAll('#genres input:checked').forEach(b => (b.checked = false));
+  updateLiveProlog();
+});
+
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const typeRadio = document.querySelector(`[name=type][value="${btn.dataset.type}"]`);
+    if (typeRadio) typeRadio.checked = true;
+
+    const wanted = new Set(btn.dataset.genres.split(','));
+    document.querySelectorAll('#genres input').forEach(box => {
+      box.checked = wanted.has(box.value);
+    });
+
+    $('rating').value = btn.dataset.rating;
+    updateSlider();
+    search();
+  });
+});
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.activeElement.tagName !== 'BUTTON') search();
+});
+
+updateSlider();
+loadGenres();
+</script>
+</body>
+</html>
